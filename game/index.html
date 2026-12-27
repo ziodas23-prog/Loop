@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Mein Game</title>
+<meta name="claude:search" content="Ruhige Startseite für ein neues Spiel, noch ohne Spielinhalt. Start öffnet ein Blasenmenü mit zehn Leveln, die nacheinander freigeschaltet werden. Es gibt die Knöpfe Start und Upgrades und oben rechts ein Zahnrad für Einstellungen. Der Hintergrund ist dunkellila im Synthwave-Look, nichts bewegt sich von selbst.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1024;color:#fff;font-family:system-ui,sans-serif}
+main{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+button{font:700 20px system-ui,sans-serif;border:0;border-radius:16px;color:#fff;cursor:pointer;transition:transform .1s}
+button:active{transform:scale(.94)}
+.big{width:240px;padding:18px 0}
+#start{background:#5b6cff}
+#upgrades{background:#242a52}
+#settings{position:absolute;top:44px;right:16px;width:52px;height:52px;background:#242a52;font-size:28px}
+#levels,#play{position:fixed;inset:0;background:#0d1024;touch-action:none;overflow:hidden}
+[hidden]{display:none!important}
+#win{background:#2f9e6b}
+.bubble{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px;border-radius:50%;background:#5b6cff;font-size:28px}
+.bubble.locked{background:#242a52;color:#777ea8;font-size:22px}
+.back{position:absolute;top:44px;left:16px;width:52px;height:52px;background:#242a52;font-size:26px;z-index:2}
+#play{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+#play{background:#000;justify-content:flex-end;padding:120px 16px 40px;box-sizing:border-box;z-index:3}
+#name{position:absolute;top:52px;left:0;right:0;margin:0;text-align:center}
+#field{flex:1;align-self:stretch;border:2px dashed #3a4170;border-radius:20px;display:flex;align-items:center;justify-content:center;color:#777ea8}
+#done{position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.6);display:flex;align-items:flex-end}
+#card{width:100%;background:#242a52;border-radius:28px 28px 0 0;padding:28px 24px 40px;text-align:center;font-size:20px;animation:up .8s both}
+#card h2{margin:0 0 12px;font-size:34px}
+@keyframes up{0%{transform:translateY(100%)}45%{transform:translateY(-28px)}65%{transform:translateY(12px)}82%{transform:translateY(-6px)}100%{transform:translateY(0)}}
+#card::after{content:"";position:absolute;left:0;right:0;bottom:-40px;height:40px;background:#242a52}
+#card{position:relative}
+#ok{background:#5b6cff;margin-top:8px}
+@media (prefers-reduced-motion:reduce){#card{animation:none}}
+#opts{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px}
+#box{width:100%;max-width:320px;background:#242a52;border-radius:24px;padding:24px;text-align:center}
+#box h2{margin:0 0 20px}
+#vol{width:100%;margin:14px 0 24px;height:36px;accent-color:#5b6cff;touch-action:auto}
+#close{background:#5b6cff}
+/* Synthwave */
+#start,#win,#close,#settings,.back{background:#3a0b63}
+#upgrades,#ok{background:#4a0d55}
+html,body,#levels,#play{background-color:#24053d;color:#fff}
+html,body,#levels{background-image:linear-gradient(transparent 34%,#c86bff 34%,#c86bff calc(34% + 2px),transparent calc(34% + 2px)),linear-gradient(#24053d 34%,transparent 34%),repeating-linear-gradient(90deg,transparent 0 38px,rgba(200,107,255,.35) 38px 40px),repeating-linear-gradient(transparent 0 28px,rgba(200,107,255,.35) 28px 30px);background-attachment:fixed}
+body>main::before{content:"";position:absolute;left:50%;top:calc(34vh - 110px);width:220px;height:110px;margin-left:-110px;border-radius:110px 110px 0 0;background:repeating-linear-gradient(transparent 0 16px,#24053d 16px 20px),linear-gradient(#ffd36e,#ff5fa2);z-index:-1}
+main{z-index:0;justify-content:flex-start!important;padding-top:42vh;box-sizing:border-box}
+button,#box,#card,#field{border-radius:6px;border:2px solid #c86bff;box-shadow:0 0 14px rgba(200,107,255,.6),inset 0 0 10px rgba(200,107,255,.3)}
+button{background:#3a0b63;color:#fff;letter-spacing:3px;text-transform:uppercase;transition:scale .15s;-webkit-tap-highlight-color:transparent}
+button:active{transform:none}
+button.press{scale:.94}
+#upgrades,#ok{border-color:#ff5fa2;box-shadow:0 0 14px rgba(255,95,162,.6),inset 0 0 10px rgba(255,95,162,.3)}
+.bubble{letter-spacing:0;border-color:#ff5fa2;background:#5a1590}
+.bubble.locked{background:#2c0a49;border-color:#6d3a99;box-shadow:none;color:#8d6aad}
+#box,#card,#card::after{background:#2c0a49}
+#card::after{display:none}
+#card{border-radius:20px 20px 0 0;border-width:2px 0 0}
+#card h2,#box h2{color:#ff5fa2;letter-spacing:4px;text-transform:uppercase}
+#field{color:#c9a6ee;background:#17022a}
+#vol{-webkit-appearance:none;appearance:none;height:14px;border-radius:7px;border:1px solid #c86bff;background:linear-gradient(90deg,#ff5fa2 var(--p),#17022a var(--p))}
+#vol::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 0 12px #ff5fa2}
+</style>
+</head>
+<body>
+<main>
+<button id="settings" aria-label="Einstellungen">⚙︎</button>
+<button class="big" id="start">Start</button>
+<button class="big" id="upgrades">Upgrades</button>
+</main>
+<section id="levels" hidden><button class="back" id="home" aria-label="Zurück">‹</button><div id="bubbles"></div></section>
+<section id="play" hidden><button class="back" id="toLevels" aria-label="Zurück">‹</button><h2 id="name"></h2><div id="field">Hier kommt das Game hin</div><button class="big" id="win">Durchspielen</button></section>
+<div id="done" hidden role="dialog" aria-label="Level geschafft"><div id="card"><h2>Done!</h2><p>⏱ Zeit: <b id="time"></b></p><p>🪙 Coins: <b>0</b></p><button class="big" id="ok">Weiter</button></div></div>
+<div id="opts" hidden role="dialog" aria-label="Einstellungen"><div id="box"><h2>Einstellungen</h2><label for="vol">🔊 Soundeffekte: <b id="pct"></b></label><input type="range" id="vol" min="0" max="100" step="5"><button class="big" id="customize" style="margin-bottom:12px">Steuerung</button><button class="big" id="close">Fertig</button></div></div>
+<script>
+const $=i=>document.getElementById(i);
+let t0=0,done=0,cur=1,px=0,py=0,last,moved=0;
+const pos=[];[3,4,3].forEach((n,r)=>{for(let i=0;i<n;i++)pos.push([(i-(n-1)/2)*92,(r-1)*82])});
+const B=pos.map((p,i)=>{const b=document.createElement('button');b.className='bubble';b.onclick=()=>{if(moved>10||i>done)return;cur=i+1;t0=performance.now();$('name').textContent='Level '+cur;$('levels').hidden=true;$('play').hidden=false};$('bubbles').append(b);return b});
+function draw(){B.forEach((b,i)=>{const x=pos[i][0]+px,y=pos[i][1]+py,k=Math.max(.55,1.08-Math.pow(Math.hypot(x/(innerWidth*.62),y/(innerHeight*.45)),2)*.45);
+b.style.transform='translate('+x+'px,'+y+'px) scale('+k+')';b.classList.toggle('locked',i>done);b.textContent=i>done?'🔒':i+1;b.setAttribute('aria-label','Level '+(i+1)+(i>done?', gesperrt':''))})}
+$('levels').onpointerdown=e=>{last=[e.clientX,e.clientY];moved=0};
+addEventListener('pointerup',()=>last=null);addEventListener('pointercancel',()=>last=null);
+addEventListener('pointermove',e=>{if(!last||$('levels').hidden)return;const dx=e.clientX-last[0],dy=e.clientY-last[1];moved+=Math.abs(dx)+Math.abs(dy);last=[e.clientX,e.clientY];px=Math.max(-150,Math.min(150,px+dx));py=Math.max(-120,Math.min(120,py+dy));draw()});
+addEventListener('resize',draw);
+$('start').onclick=()=>{done=0;px=py=0;moved=0;$('levels').hidden=false;draw()};
+$('home').onclick=()=>$('levels').hidden=true;
+function back(){$('play').hidden=true;$('levels').hidden=false;moved=0;draw()}
+$('toLevels').onclick=back;
+$('win').onclick=()=>{$('time').textContent=((performance.now()-t0)/1000).toFixed(1).replace('.',',')+' s';done=Math.max(done,cur);$('done').hidden=false};
+$('ok').onclick=()=>{$('done').hidden=true;back()};
+let vol=70,ac;
+try{const v=localStorage.getItem('game-vol');if(v!==null)vol=+v}catch(e){}
+function beep(){if(!vol)return;try{ac=ac||new AudioContext();ac.resume();const n=ac.currentTime,v=Math.pow(vol/100,2.2);
+const tone=(f1,f2,start,len,loud)=>{const o=ac.createOscillator(),g=ac.createGain(),t=n+start;o.type='sine';o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+len*.7);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(loud*v,t+.006);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.02)};
+tone(380,1420,0,.09,.45);tone(2217,2160,.055,.22,.12);tone(3322,3290,.075,.18,.06)}catch(e){}}
+function showVol(){$('vol').value=vol;$('pct').textContent=vol+' %';$('vol').style.setProperty('--p',vol+'%')}
+showVol();
+$('vol').oninput=()=>{vol=+$('vol').value;showVol();if(performance.now()-lastBeep>90){lastBeep=performance.now();beep()}try{localStorage.setItem('game-vol',vol)}catch(e){}};
+$('vol').onchange=beep;
+let lastBeep=0,held;
+const glow=e=>{const r=held.getBoundingClientRect();held.style.setProperty('--x',(e.clientX-r.left)+'px');held.style.setProperty('--y',(e.clientY-r.top)+'px')};
+addEventListener('pointerdown',e=>{held=e.target.closest('button');if(held&&!held.classList.contains('locked')){held.classList.add('press');glow(e)}else held=null});
+addEventListener('pointermove',e=>{if(held)glow(e)});
+['pointerup','pointercancel'].forEach(n=>addEventListener(n,()=>{if(held)held.classList.remove('press');held=null}));
+$('settings').onclick=()=>$('opts').hidden=false;
+$('close').onclick=()=>$('opts').hidden=true;
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.classList.contains('locked'))beep()});
+</script>
+<style>
+#play.l1{padding:0}
+#play.l1 #win,#play.l1 #name{display:none}
+#play.l1 #field{position:absolute;inset:0;border:0;border-radius:0;box-shadow:none;overflow:hidden}
+#field canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#hint{position:absolute;left:80px;right:12px;top:46px;font-size:13px;color:#fff;pointer-events:none;text-shadow:0 1px 4px #000;line-height:1.4;text-align:right}
+#tools{display:none}
+#play.l1 #tools{display:block}
+#cross{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-6px;border:2px solid #fff;border-radius:50%;pointer-events:none}
+#stick{position:absolute;left:22px;bottom:44px;width:128px;height:128px;border-radius:50%;background:rgba(58,11,99,.55);border:2px solid #c86bff;touch-action:none}
+#knob{position:absolute;left:36px;top:36px;width:52px;height:52px;border-radius:50%;background:#c86bff;pointer-events:none}
+#tools #shoot{position:absolute;right:22px;bottom:138px;width:100px;height:100px;border-radius:50%;font-size:13px;letter-spacing:1px;border-color:#ff5fa2;background:rgba(255,95,162,.5);touch-action:none}
+#tools #jump{position:absolute;right:30px;bottom:40px;width:84px;height:84px;border-radius:50%;font-size:13px;letter-spacing:1px;background:rgba(58,11,99,.75);touch-action:none}
+#tools #wipe{position:absolute;right:12px;top:100px;width:100px;padding:10px 0;font-size:10px;letter-spacing:1px}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* Level 1: Tutorial */
+(()=>{
+const field=$('field'),play=$('play'),original=field.textContent;
+const tools=document.createElement('div');tools.id='tools';
+tools.innerHTML='<div id="cross"></div><div id="stick" aria-label="Joystick zum Laufen"><div id="knob"></div></div><button id="wipe">Löschen</button><button id="shoot">Portal<br>schießen</button><button id="jump">Jump</button>';
+play.append(tools);
+const hint=document.createElement('div');hint.id='hint';
+let R,scene,cam,ray,surfaces=[],portals=[],pos,yaw=0,pitch=0,stick={x:0,y:0},keys={},falling=0,cool=false,over=false,msgLock=0,hop=0,vy=0;
+function say(t,hold){if(!hold&&performance.now()<msgLock)return;hint.textContent=t;msgLock=hold?performance.now()+2500:0}
+function mat(c,e){return new THREE.MeshStandardMaterial({color:c,emissive:e||0,roughness:.8})}
+function add(g,m,x,y,z,parent){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);(parent||scene).add(o);return o}
+function slab(w,h,d,x,y,z,color){const o=add(new THREE.BoxGeometry(w,h,d),mat(color),x,y,z);o.userData.solid=true;surfaces.push(o);
+const l=new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry),new THREE.LineBasicMaterial({color:0xc86bff}));o.add(l);return o}
+function build(){
+R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio));
+scene=new THREE.Scene();scene.background=new THREE.Color(0x17022a);
+cam=new THREE.PerspectiveCamera(72,1,.1,100);cam.rotation.order='YXZ';ray=new THREE.Raycaster();
+scene.add(new THREE.HemisphereLight(0xffffff,0x3a0b63,.85));const l=new THREE.DirectionalLight(0xffb0d8,.6);l.position.set(4,9,6);scene.add(l);
+slab(10,1,6.5,0,-.5,4.75,0x3a0b63);slab(10,1,6.5,0,-.5,-4.75,0x3a0b63);
+slab(.4,4,16,-5.2,2,0,0x2c0a49);slab(.4,4,16,5.2,2,0,0x2c0a49);slab(10.8,4,.4,0,2,-8.2,0x4a1680);slab(10.8,4,.4,0,2,8.2,0x2c0a49);
+slab(1.6,1.6,1.6,-2.8,.8,4,0x6d2aa8);
+add(new THREE.PlaneGeometry(10,3),new THREE.MeshBasicMaterial({color:0x050008}),0,-4,0).rotation.x=-Math.PI/2;
+add(new THREE.BoxGeometry(10,.08,.14),new THREE.MeshBasicMaterial({color:0xff5f5f}),0,.02,1.55);
+add(new THREE.BoxGeometry(10,.08,.14),new THREE.MeshBasicMaterial({color:0xff5f5f}),0,.02,-1.55);
+add(new THREE.BoxGeometry(1.8,2.4,.15),new THREE.MeshBasicMaterial({color:0x5dffc4}),0,1.2,-7.95);
+const grid=new THREE.LineBasicMaterial({color:0x8a3fd0});
+for(const z0 of[1.5,-8]){const v=[];for(let x=-5;x<=5;x++)v.push(x,.01,z0,x,.01,z0+6.5);for(let z=0;z<=6.5;z+=1.3)v.push(-5,.01,z0+z,5,.01,z0+z);
+const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(v,3));scene.add(new THREE.LineSegments(gg,grid))}
+let lookId=null,lx,ly;const el=R.domElement;
+el.onpointerdown=e=>{if(lookId!==null)return;lookId=e.pointerId;lx=e.clientX;ly=e.clientY;el.setPointerCapture(lookId)};
+el.onpointermove=e=>{if(e.pointerId!==lookId)return;yaw-=(e.clientX-lx)*.006;pitch=Math.max(-1.2,Math.min(1,pitch-(e.clientY-ly)*.005));lx=e.clientX;ly=e.clientY};
+el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{if(e.pointerId===lookId)lookId=null}}
+function fit(){const w=field.clientWidth,h=field.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+function wipe(){portals.forEach(p=>scene.remove(p.mesh));portals=[];cool=false}
+function reset(msg){wipe();release();pos=new THREE.Vector3(0,0,6.5);yaw=0;pitch=-.15;hop=vy=0;falling=0;over=false;t0=performance.now();
+say(msg||'Links laufen, rechts wischen zum Umschauen. Schieß ein Portal vor und hinter den Abgrund.',true)}
+function place(hit){
+if(portals.length>=2)return say('Nur 2 Portale pro Raum. Erst „Löschen“.',true);
+const n=hit.face.normal.clone().transformDirection(hit.object.matrixWorld),p=hit.point.clone(),floor=n.y>.9;
+if(floor){const nearZ=p.z>0?[2.25,7.3]:[-7.3,-2.25];p.z=Math.max(nearZ[0],Math.min(nearZ[1],p.z));p.x=Math.max(-4.3,Math.min(4.3,p.x));p.y=.03}
+else{if(Math.abs(n.y)>.1||(Math.abs(p.z)<2.3))return say('Hier hält kein Portal. Nimm Boden, Wand oder Block.',true);p.y=.9;const c=hit.object.position;
+if(c.x===-2.8){if(Math.abs(n.x)>.5)p.z=c.z;else p.x=c.x}
+else if(Math.abs(n.x)>.5)p.z=Math.max(-7.1,Math.min(7.1,p.z));else{p.x=Math.max(-4.1,Math.min(4.1,p.x));if(n.z>0&&Math.abs(p.x)<1.8)return say('Zu nah an der Tür.',true)}
+p.addScaledVector(n,.04)}
+const stand=new THREE.Vector3(p.x,0,p.z);if(!floor)stand.addScaledVector(n,.45);
+const exit=floor?stand.clone():new THREE.Vector3(p.x,0,p.z).addScaledVector(n,1.1);
+if(blocked(exit)||portals.some(o=>o.stand.distanceTo(stand)<1.4))return say('Da ist kein Platz für ein Portal.',true);
+const color=portals.length?0xb98bff:0xff5fa2,g=new THREE.Group();
+add(new THREE.TorusGeometry(.75,.1,10,32),new THREE.MeshBasicMaterial({color}),0,0,0,g);
+add(new THREE.CircleGeometry(.7,32),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.45,side:THREE.DoubleSide}),0,0,0,g);
+g.position.copy(p);g.lookAt(p.clone().add(n));scene.add(g);portals.push({mesh:g,stand,exit,normal:floor?null:n});if(stand.distanceTo(pos)<1)cool=true;
+if(portals.length===1)say('Gut! Jetzt das zweite Portal auf die andere Seite.',true);
+else say('Lauf in das pinke Portal.',true)}
+function shoot(){if(over||falling)return;ray.setFromCamera(new THREE.Vector2(0,0),cam);
+const hit=ray.intersectObjects(surfaces,false)[0];if(hit){place(hit)}else say('Im Abgrund hält kein Portal.',true)}
+function blocked(v){return Math.abs(v.x+2.8)<1.15&&Math.abs(v.z-4)<1.15}
+function step(dt){
+if(falling){falling+=dt;cam.position.y-=dt*7;if(falling>.8)reset('Abgestürzt! Setz ein Portal auf jede Seite.');return}
+let mx=stick.x+(keys.d?1:0)-(keys.a?1:0),my=stick.y+(keys.s?1:0)-(keys.w?1:0);const m=Math.hypot(mx,my);
+if(m>.12){const k=6.2*dt/Math.max(1,m),next=pos.clone();
+next.x+=(mx*Math.cos(yaw)+my*Math.sin(yaw))*k;next.z+=(my*Math.cos(yaw)-mx*Math.sin(yaw))*k;
+next.x=Math.max(-4.6,Math.min(4.6,next.x));next.z=Math.max(-7.6,Math.min(7.6,next.z));
+if(!blocked(next))pos.copy(next);else if(!blocked(new THREE.Vector3(next.x,0,pos.z)))pos.x=next.x;else if(!blocked(new THREE.Vector3(pos.x,0,next.z)))pos.z=next.z}
+if(vy||hop>0){hop+=vy*dt;vy-=18*dt;if(hop<=0){hop=0;vy=0}}
+cam.position.set(pos.x,1.6+hop,pos.z);
+if(!hop&&Math.abs(pos.z)<1.5){falling=.001;return}
+if(portals.length===2){const i=portals.findIndex(p=>p.stand.distanceTo(pos)<.7);
+if(i>=0&&!cool){const o=portals[1-i];pos.copy(o.exit);if(o.normal)yaw=Math.atan2(-o.normal.x,-o.normal.z);cam.position.set(pos.x,1.6+hop,pos.z);cool=true;wipe();say('Durch! Jetzt zur grünen Tür.',true)}
+else if(cool&&portals.every(p=>p.stand.distanceTo(pos)>1))cool=false}
+if(pos.z<-7.2&&Math.abs(pos.x)<1.1){over=true;$('win').click()}}
+let last;
+function loop(n){
+if(play.hidden||!play.classList.contains('l1'))return;
+const dt=Math.min(.05,(n-(last??n))/1000);last=n;
+if(!over){step(dt);cam.rotation.set(pitch,yaw,0);say('⏱ '+((performance.now()-t0)/1000).toFixed(1).replace('.',',')+' s'+(portals.length===2?' · lauf ins pinke Portal':portals.length?' · noch 1 Portal':' · 2 Portale setzen'))}
+R.render(scene,cam);requestAnimationFrame(loop)}
+const pad=$('stick'),knob=$('knob');let padId=null;
+function release(){padId=null;stick.x=stick.y=0;keys={};knob.style.transform=''}
+function drag(e){const r=pad.getBoundingClientRect(),d=r.width*.36;let x=(e.clientX-r.left-r.width/2)/d,y=(e.clientY-r.top-r.height/2)/d;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}stick.x=x;stick.y=y;knob.style.transform='translate('+x*r.width*.3+'px,'+y*r.width*.3+'px)'}
+pad.onpointerdown=e=>{padId=e.pointerId;pad.setPointerCapture(padId);drag(e)};
+pad.onpointermove=e=>{if(e.pointerId===padId)drag(e)};
+pad.onpointerup=pad.onpointercancel=e=>{if(e.pointerId===padId)release()};
+function jump(){if(!over&&!falling&&!hop)vy=4}
+$('jump').onpointerdown=()=>{beep();jump()};
+$('jump').onclick=e=>{e.stopPropagation();if(e.detail===0)jump()};
+addEventListener('keydown',e=>{if(!play.hidden&&e.key===' ')jump()});
+$('shoot').onpointerdown=()=>{beep();shoot()};
+$('shoot').onclick=e=>{e.stopPropagation();if(e.detail===0)shoot()};
+addEventListener('keydown',e=>{if(!play.hidden&&'wasd'.includes(e.key))keys[e.key]=true});
+addEventListener('keyup',e=>{delete keys[e.key]});
+$('wipe').onclick=()=>{wipe();say('Portale entfernt.',true)};
+$('bubbles').addEventListener('click',()=>{
+if(play.hidden)return;
+if(cur!==1||!window.THREE){play.classList.remove('l1');field.textContent=cur===1?'3D konnte nicht laden. Prüf deine Internetverbindung.':original;return}
+if(!R)build();play.classList.add('l1');field.replaceChildren(R.domElement,hint);fit();applyHud();reset();last=undefined;requestAnimationFrame(loop)});
+addEventListener('resize',()=>{if(R&&!play.hidden)fit()});
+})();
+</script>
+<style>
+#edit{position:fixed;inset:0;z-index:7;background:#17022a;touch-action:none}
+#edit .drag{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;border:2px solid #c86bff;background:rgba(58,11,99,.8);touch-action:none;transform:translate(-50%,-50%);cursor:move}
+#edit #eb{border-color:#ff5fa2;background:rgba(255,95,162,.5)}
+#edit #ej{position:absolute;right:30px;bottom:40px;width:84px;height:84px;opacity:.4;border-radius:50%;border:2px dashed #fff;display:flex;align-items:center;justify-content:center;font-size:12px}
+#panel{position:absolute;left:16px;right:16px;top:40px;text-align:center;font-size:14px}
+#panel label{display:block;margin-top:10px}
+#panel input{width:100%;height:32px;accent-color:#ff5fa2;touch-action:auto}
+#panel div{display:flex;gap:10px;margin-top:10px}
+#panel button{flex:1;padding:12px 0;font-size:13px}
+</style>
+<div id="edit" hidden role="dialog" aria-label="Steuerung anpassen">
+<div id="panel">Zieh die Knöpfe an deine Wunschstelle.<label>Joystick-Größe<input type="range" id="ss" min="90" max="180"></label><label>Portal-Knopf-Größe<input type="range" id="bs" min="70" max="130"></label><div><button id="ereset">Standard</button><button id="edone">Fertig</button></div></div>
+<div class="drag" id="es">Joystick</div><div class="drag" id="eb">Portal</div><div id="ej">JUMP</div></div>
+<script>
+/* Steuerung anpassen */
+let hud=null;
+try{hud=JSON.parse(localStorage.getItem('game-hud'))}catch(e){}
+const standard=()=>({ss:128,sx:86/innerWidth,sy:(innerHeight-108)/innerHeight,bs:100,bx:(innerWidth-72)/innerWidth,by:(innerHeight-188)/innerHeight});
+function spot(el,size,fx,fy){const h=size/2,x=Math.max(h,Math.min(innerWidth-h,fx*innerWidth)),y=Math.max(h,Math.min(innerHeight-h,fy*innerHeight));el.style.width=el.style.height=size+'px';el.style.left=x+'px';el.style.top=y+'px'}
+function applyHud(){const st=$('stick'),sh=$('shoot'),h=hud||standard();if(!st)return;
+for(const [el,size,x,y] of [[st,h.ss,h.sx,h.sy],[sh,h.bs,h.bx,h.by]]){spot(el,size,x,y);el.style.right=el.style.bottom='auto';el.style.margin=(-size/2)+'px'}
+const k=$('knob');k.style.width=k.style.height=h.ss*.4+'px';k.style.left=k.style.top=h.ss*.3+'px'}
+function showEdit(){const h=hud||standard();spot($('es'),h.ss,h.sx,h.sy);spot($('eb'),h.bs,h.bx,h.by);$('ss').value=h.ss;$('bs').value=h.bs}
+function saveHud(){try{hud?localStorage.setItem('game-hud',JSON.stringify(hud)):localStorage.removeItem('game-hud')}catch(e){}applyHud()}
+$('customize').onclick=()=>{$('opts').hidden=true;$('edit').hidden=false;showEdit()};
+$('edone').onclick=()=>{$('edit').hidden=true;$('opts').hidden=false};
+$('ereset').onclick=()=>{hud=null;saveHud();showEdit()};
+for(const id of ['ss','bs'])$(id).oninput=()=>{hud=hud||standard();hud[id]=+$(id).value;saveHud();showEdit()};
+for(const [id,kx,ky] of [['es','sx','sy'],['eb','bx','by']]){const el=$(id);let pid=null;
+el.onpointerdown=e=>{pid=e.pointerId;el.setPointerCapture(pid)};
+el.onpointermove=e=>{if(e.pointerId!==pid)return;hud=hud||standard();hud[kx]=e.clientX/innerWidth;hud[ky]=e.clientY/innerHeight;saveHud();showEdit()};
+el.onpointerup=el.onpointercancel=()=>pid=null}
+addEventListener('resize',applyHud);
+</script>
+</body>
+</html>
