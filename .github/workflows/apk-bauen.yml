@@ -1,0 +1,310 @@
+name: APK bauen
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Projekt anlegen
+        run: |
+          mkdir -p app/src/main/java/de/blackhole app/src/main/res/xml
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' }
+          android {
+              namespace 'de.blackhole'
+              compileSdk 34
+              defaultConfig {
+                  applicationId 'de.blackhole'
+                  minSdk 26
+                  targetSdk 34
+                  versionCode 1
+                  versionName '1.0'
+              }
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <queries>
+                  <intent>
+                      <action android:name="android.intent.action.MAIN" />
+                      <category android:name="android.intent.category.LAUNCHER" />
+                  </intent>
+                  <intent>
+                      <action android:name="android.intent.action.MAIN" />
+                      <category android:name="android.intent.category.HOME" />
+                  </intent>
+              </queries>
+              <application android:label="Black Hole" android:theme="@android:style/Theme.Material.NoActionBar">
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <service android:name=".HoleService" android:exported="true"
+                      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+                      <intent-filter>
+                          <action android:name="android.accessibilityservice.AccessibilityService" />
+                      </intent-filter>
+                      <meta-data android:name="android.accessibilityservice" android:resource="@xml/service" />
+                  </service>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/res/xml/service.xml <<'EOF'
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+              android:accessibilityEventTypes="typeWindowStateChanged"
+              android:accessibilityFeedbackType="feedbackGeneric"
+              android:notificationTimeout="0"
+              android:canRetrieveWindowContent="false" />
+          EOF
+
+          cat > app/src/main/java/de/blackhole/MainActivity.java <<'EOF'
+          package de.blackhole;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.os.Bundle;
+          import android.provider.Settings;
+          import android.view.Gravity;
+          import android.widget.Button;
+          import android.widget.FrameLayout;
+          import android.widget.LinearLayout;
+
+          public class MainActivity extends Activity {
+              @Override
+              protected void onCreate(Bundle state) {
+                  super.onCreate(state);
+                  final FrameLayout root = new FrameLayout(this);
+                  LinearLayout box = new LinearLayout(this);
+                  box.setOrientation(LinearLayout.VERTICAL);
+                  box.setGravity(Gravity.CENTER);
+                  Button test = new Button(this);
+                  test.setText("Animation testen");
+                  test.setOnClickListener(v -> {
+                      final HoleView hole = new HoleView(this);
+                      root.addView(hole);
+                      hole.play(() -> root.removeView(hole));
+                  });
+                  Button on = new Button(this);
+                  on.setText("Bedienungshilfe aktivieren");
+                  on.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+                  box.addView(test);
+                  box.addView(on);
+                  root.addView(box);
+                  setContentView(root);
+              }
+          }
+          EOF
+
+          cat > app/src/main/java/de/blackhole/HoleService.java <<'EOF'
+          package de.blackhole;
+
+          import android.accessibilityservice.AccessibilityService;
+          import android.content.Intent;
+          import android.content.pm.ResolveInfo;
+          import android.graphics.PixelFormat;
+          import android.view.WindowManager;
+          import android.view.accessibility.AccessibilityEvent;
+
+          public class HoleService extends AccessibilityService {
+              private String last = "";
+              private HoleView current;
+
+              @Override
+              public void onAccessibilityEvent(AccessibilityEvent e) {
+                  if (e.getPackageName() == null) return;
+                  String pkg = e.getPackageName().toString();
+                  Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+                  ResolveInfo launcher = getPackageManager().resolveActivity(home, 0);
+                  boolean isHome = launcher != null && pkg.equals(launcher.activityInfo.packageName);
+                  boolean isApp = getPackageManager().getLaunchIntentForPackage(pkg) != null;
+                  if (!isHome && !isApp) return;
+                  if (pkg.equals(last)) return;
+                  last = pkg;
+                  if (!isHome && !pkg.equals(getPackageName())) show();
+              }
+
+              private void show() {
+                  if (current != null) return;
+                  final WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+                  WindowManager.LayoutParams p = new WindowManager.LayoutParams(
+                          WindowManager.LayoutParams.MATCH_PARENT,
+                          WindowManager.LayoutParams.MATCH_PARENT,
+                          WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                          WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                                  | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                                  | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                                  | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                          PixelFormat.TRANSLUCENT);
+                  current = new HoleView(this);
+                  wm.addView(current, p);
+                  current.play(() -> {
+                      wm.removeView(current);
+                      current = null;
+                  });
+              }
+
+              @Override
+              public void onInterrupt() {
+              }
+          }
+          EOF
+
+          cat > app/src/main/java/de/blackhole/HoleView.java <<'EOF'
+          package de.blackhole;
+
+          import android.animation.Animator;
+          import android.animation.AnimatorListenerAdapter;
+          import android.animation.ValueAnimator;
+          import android.content.Context;
+          import android.graphics.*;
+          import android.view.View;
+          import android.view.animation.LinearInterpolator;
+          import java.util.Random;
+
+          public class HoleView extends View {
+              // Dauer in Millisekunden: hier schneller oder langsamer stellen
+              private static final long DAUER = 1600;
+              private final float[][] stars = new float[260][3];
+              private final float[][] disk = new float[800][4];
+              private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final RectF oval = new RectF();
+              private float t;
+
+              public HoleView(Context c) {
+                  super(c);
+                  Random r = new Random(7);
+                  for (float[] s : stars) {
+                      s[0] = r.nextFloat() * 6.283f;
+                      s[1] = 20 + r.nextFloat() * 620;
+                      s[2] = .6f + r.nextFloat() * r.nextFloat() * 2.6f;
+                  }
+                  for (float[] d : disk) {
+                      d[0] = 1.3f + (float) Math.pow(r.nextFloat(), 1.7) * 2.3f;
+                      d[1] = r.nextFloat() * 6.283f;
+                      d[2] = .12f + r.nextFloat() * .35f;
+                      d[3] = .6f + r.nextFloat() * 2.4f;
+                  }
+              }
+
+              void play(final Runnable done) {
+                  ValueAnimator a = ValueAnimator.ofFloat(0, 1);
+                  a.setDuration(DAUER);
+                  a.setInterpolator(new LinearInterpolator());
+                  a.addUpdateListener(v -> {
+                      t = (float) v.getAnimatedValue();
+                      invalidate();
+                  });
+                  a.addListener(new AnimatorListenerAdapter() {
+                      @Override
+                      public void onAnimationEnd(Animator x) {
+                          done.run();
+                      }
+                  });
+                  a.start();
+              }
+
+              private static float clamp(float v) {
+                  return Math.max(0, Math.min(1, v));
+              }
+
+              // mode 0: Scheibe hinten, 1: vorne, 2: Lichtbogen oben, 3: Lichtbogen unten
+              private void part(Canvas c, float[] p, float R, int mode) {
+                  float a = (float) ((p[1] + t * 5 / Math.pow(p[0], 1.5)) % 6.283);
+                  boolean front = Math.sin(a) > 0;
+                  if ((mode == 1) != front) return;
+                  float al = clamp((.55f - .4f * (float) Math.cos(a)) * (mode == 3 ? .3f : 1));
+                  int rgb = p[0] < 1.6f ? 0xFFF8E6 : p[0] < 2.1f ? 0xFFC86E : p[0] < 2.8f ? 0xF07D2D : 0xA03C1E;
+                  paint.setColor((Math.round(al * 255) << 24) | rgb);
+                  paint.setStrokeWidth(p[3] * Math.min(6, (float) Math.sqrt(R / 55)));
+                  float start = (float) Math.toDegrees(a - p[2]);
+                  float sweep = (float) Math.toDegrees(p[2]);
+                  if (mode < 2) {
+                      oval.set(-p[0] * R, -p[0] * R * .2f, p[0] * R, p[0] * R * .2f);
+                  } else {
+                      float rr = R * (1.08f + (p[0] - 1.3f) * (mode == 2 ? .42f : .12f));
+                      oval.set(-rr, -rr, rr, rr);
+                      if (mode == 3) start = (float) Math.toDegrees(-a);
+                  }
+                  c.drawArc(oval, start, sweep, false, paint);
+              }
+
+              @Override
+              protected void onDraw(Canvas c) {
+                  // Am Ende weich ausblenden, damit die echte App erscheint
+                  setAlpha(1 - clamp((t - .85f) / .15f));
+                  c.drawColor(0xFF02030A);
+                  c.save();
+                  float scale = getWidth() / 520f;
+                  c.translate(getWidth() / 2f, getHeight() * .47f);
+                  c.scale(scale, scale);
+
+                  float open = clamp(t / .3f);
+                  open = open * open * (3 - 2 * open);
+                  float dive = clamp((t - .35f) / .5f);
+                  float R = 75 * open * (float) Math.exp(dive * dive * 3.4);
+
+                  paint.setStyle(Paint.Style.STROKE);
+                  paint.setStrokeCap(Paint.Cap.ROUND);
+                  paint.setXfermode(null);
+                  paint.setColor(0xFFDCE6FF);
+                  for (float[] s : stars) {
+                      float d = s[1] * (1 + dive * dive * 3) + R * R / (s[1] + R + 1);
+                      float a = s[0] + R / (s[1] + 60) * .25f;
+                      float len = 1 + dive * dive * 70;
+                      paint.setStrokeWidth(s[2]);
+                      c.drawLine((float) Math.cos(a) * d, (float) Math.sin(a) * d,
+                              (float) Math.cos(a) * (d + len), (float) Math.sin(a) * (d + len), paint);
+                  }
+
+                  if (R > 1) {
+                      c.rotate((float) Math.toDegrees(-.18 + dive * .18));
+                      PorterDuffXfermode add = new PorterDuffXfermode(PorterDuff.Mode.ADD);
+                      paint.setXfermode(add);
+                      for (float[] p : disk) {
+                          part(c, p, R, 0);
+                          part(c, p, R, 2);
+                          part(c, p, R, 3);
+                      }
+                      paint.setXfermode(null);
+                      paint.setStyle(Paint.Style.FILL);
+                      paint.setColor(0xFF000000);
+                      c.drawCircle(0, 0, R, paint);
+                      paint.setStyle(Paint.Style.STROKE);
+                      paint.setXfermode(add);
+                      paint.setColor(0xE6FFE1B4);
+                      paint.setStrokeWidth(Math.max(2, R * .025f));
+                      c.drawCircle(0, 0, R * 1.03f, paint);
+                      if (dive < .8f) {
+                          for (float[] p : disk) part(c, p, R, 1);
+                      }
+                      paint.setXfermode(null);
+                  }
+                  c.restore();
+                  float black = clamp((t - .75f) / .1f);
+                  c.drawColor(Math.round(black * 255) << 24);
+              }
+          }
+          EOF
+      - name: Bauen
+        run: gradle --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlackHole-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
