@@ -255,5 +255,14 @@ el.onpointermove=e=>{if(e.pointerId!==pid)return;hud=hud||standard();hud[kx]=e.c
 el.onpointerup=el.onpointercancel=()=>pid=null}
 addEventListener('resize',applyHud);
 </script>
+<style>
+/* Querformat */
+@media (orientation:landscape){
+#box{padding:16px 24px;max-height:94vh;box-sizing:border-box;overflow:auto}
+#box h2{margin:0 0 8px}#vol{margin:8px 0 12px}
+#card{padding:14px 24px 18px}#card h2{margin:0 0 4px;font-size:28px}#card p{margin:6px 0}
+#panel{top:8px;left:22%;right:22%;font-size:12px}#panel label{margin-top:4px}#panel input{height:24px}#panel div{margin-top:4px}#panel button{padding:8px 0}
+}
+</style>
 </body>
 </html>
