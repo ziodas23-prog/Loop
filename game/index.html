@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Mein Game</title>
-<meta name="claude:search" content="Ruhige Startseite für ein neues Spiel, noch ohne Spielinhalt. Start öffnet ein Blasenmenü mit zehn Leveln, die nacheinander freigeschaltet werden. Es gibt die Knöpfe Start und Upgrades und oben rechts ein Zahnrad für Einstellungen. Der Hintergrund ist dunkellila im Synthwave-Look, nichts bewegt sich von selbst.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="Ruhige Startseite für ein neues Spiel, noch ohne Spielinhalt. Start öffnet ein Blasenmenü mit zehn Leveln, die nacheinander freigeschaltet werden. Es gibt die Knöpfe Start und Chapter (Shop mit Test-Kauf) und oben rechts ein Zahnrad für Einstellungen. Der Hintergrund ist dunkellila im Synthwave-Look, nichts bewegt sich von selbst.">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no">
 <style>
+*{touch-action:pan-x pan-y}
 html,body{margin:0;height:100%;overflow:hidden;background:#0d1024;color:#fff;font-family:system-ui,sans-serif}
 main{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
 button{font:700 20px system-ui,sans-serif;border:0;border-radius:16px;color:#fff;cursor:pointer;transition:transform .1s}
@@ -58,17 +59,43 @@ button.press{scale:.94}
 #field{color:#c9a6ee;background:#17022a}
 #box input{-webkit-appearance:none;appearance:none;height:14px;border-radius:7px;border:1px solid #c86bff;background:linear-gradient(90deg,#ff5fa2 var(--p),#17022a var(--p))}
 #box input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 0 12px #ff5fa2}
+#shop{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+#shopbox{width:100%;max-width:340px;max-height:100%;overflow:auto;box-sizing:border-box;padding:20px;text-align:center;background:#2c0a49;border:2px solid #c86bff;border-radius:6px;box-shadow:0 0 14px rgba(200,107,255,.6)}
+#shopbox h2{margin:0 0 16px;font-size:22px;color:#ff5fa2;letter-spacing:3px;text-transform:uppercase}
+.chap{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;padding:10px 12px;border:1px solid #6d3a99;border-radius:6px;text-align:left;font-weight:700}
+.chap small{display:block;font-weight:400;color:#c9a6ee}
+.chap button{font-size:13px;letter-spacing:1px;padding:10px;min-width:130px}
+.chap button:disabled{opacity:.6}
+#chapname{position:absolute;top:52px;left:80px;right:80px;margin:0;text-align:center;letter-spacing:4px;text-transform:uppercase;color:#ff5fa2;pointer-events:none}
+#wallet{position:absolute;top:44px;left:16px;height:52px;display:flex;align-items:center;padding:0 16px;box-sizing:border-box;background:#3a0b63;border:2px solid #c86bff;border-radius:6px;font-size:20px;box-shadow:0 0 14px rgba(200,107,255,.6)}
+#shopwallet{margin:0 0 14px;font-size:20px}
+#stars{font-size:54px;line-height:1;letter-spacing:8px;color:#5a3a75}
+#stars[hidden]{display:none}
+#stars span{display:inline-block}
+#stars span.on{color:#ffd23f;text-shadow:0 0 16px #ffb300;animation:pop .45s both}
+#stars span.on:nth-child(2){animation-delay:.2s}
+#stars span.on:nth-child(3){animation-delay:.4s}
+@keyframes pop{0%{transform:scale(.2)}70%{transform:scale(1.35)}100%{transform:scale(1)}}
+#card p{margin:8px 0}
+#shopclose{width:100%;padding:12px 0;font-size:16px}
 </style>
 </head>
 <body>
 <main>
+<div class="wallet" id="wallet">🪙 <b>0</b></div>
 <button id="settings" aria-label="Einstellungen">⚙︎</button>
 <button class="big" id="start">Start</button>
-<button class="big" id="upgrades">Upgrades</button>
+<button class="big" id="upgrades">Chapter</button>
 </main>
-<section id="levels" hidden><button class="back" id="home" aria-label="Zurück">‹</button><div id="bubbles"></div></section>
+<section id="levels" hidden><button class="back" id="home" aria-label="Zurück">‹</button><h2 id="chapname">Chapter 1</h2><div id="bubbles"></div></section>
 <section id="play" hidden><button class="back" id="toLevels" aria-label="Zurück">‹</button><h2 id="name"></h2><div id="field">Hier kommt das Game hin</div><button class="big" id="win">Durchspielen</button></section>
-<div id="done" hidden role="dialog" aria-label="Level geschafft"><div id="card"><h2>Done!</h2><p>⏱ Zeit: <b id="time"></b></p><p>🪙 Coins: <b>0</b></p><button class="big" id="ok">Weiter</button></div></div>
+<div id="done" hidden role="dialog" aria-label="Level geschafft"><div id="card"><h2>Done!</h2><div id="stars"><span>★</span><span>★</span><span>★</span></div><p>⏱ Zeit: <b id="time"></b></p><p>🪙 Coins: <b id="gain">0</b></p><p id="goal"></p><button class="big" id="ok">Weiter</button></div></div>
+<div id="shop" hidden role="dialog" aria-label="Chapter Shop"><div id="shopbox"><h2>Unlock Chapter</h2><p class="wallet" id="shopwallet">🪙 <b>0</b></p>
+<div class="chap"><span>Chapter 1<small>10 Level</small></span><button>✓ Aktiv</button></div>
+<div class="chap"><span>Chapter 2<small>10 Level</small></span><button></button></div>
+<div class="chap"><span>Chapter 3<small>10 Level</small></span><button></button></div>
+<div class="chap"><span>Chapter 4<small>10 Level</small></span><button></button></div>
+<button id="shopclose">Zurück</button></div></div>
 <div id="opts" hidden role="dialog" aria-label="Einstellungen"><div id="box"><h2>Einstellungen</h2>
 <div id="rows">
 <section><h3>Ton</h3><label for="vol">🔊 Soundeffekte <b id="pct"></b></label><input type="range" id="vol" min="0" max="100" step="5"></section>
@@ -77,20 +104,35 @@ button.press{scale:.94}
 <div id="foot"><button id="customize">Steuerung</button><button id="close">Fertig</button></div></div></div>
 <script>
 const $=i=>document.getElementById(i);
-let t0=0,done=0,cur=1,px=0,py=0,last,moved=0;
+/* kein Zoomen */
+for(const n of ['gesturestart','gesturechange','dblclick'])addEventListener(n,e=>e.preventDefault(),{passive:false});
+addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
+let chap=0,t0=0,done=[0,0,0,0],cur=1,px=0,py=0,last,moved=0;
 const pos=[];[3,4,3].forEach((n,r)=>{for(let i=0;i<n;i++)pos.push([(i-(n-1)/2)*92,(r-1)*82])});
-const B=pos.map((p,i)=>{const b=document.createElement('button');b.className='bubble';b.onclick=()=>{if(moved>10||i>done)return;cur=i+1;t0=performance.now();$('name').textContent='Level '+cur;$('levels').hidden=true;$('play').hidden=false};$('bubbles').append(b);return b});
+const B=pos.map((p,i)=>{const b=document.createElement('button');b.className='bubble';b.onclick=()=>{if(moved>10||i>done[chap])return;cur=i+1;t0=performance.now();$('name').textContent='Level '+cur;$('levels').hidden=true;$('play').hidden=false};$('bubbles').append(b);return b});
 function draw(){B.forEach((b,i)=>{const x=pos[i][0]+px,y=pos[i][1]+py,k=Math.max(.55,1.08-Math.pow(Math.hypot(x/(innerWidth*.62),y/(innerHeight*.45)),2)*.45);
-b.style.transform='translate('+x+'px,'+y+'px) scale('+k+')';b.classList.toggle('locked',i>done);b.textContent=i>done?'🔒':i+1;b.setAttribute('aria-label','Level '+(i+1)+(i>done?', gesperrt':''))})}
+b.style.transform='translate('+x+'px,'+y+'px) scale('+k+')';const off=i>done[chap];b.classList.toggle('locked',off);b.textContent=off?'🔒':i+1;b.setAttribute('aria-label','Level '+(i+1)+(off?', gesperrt':''))})}
 $('levels').onpointerdown=e=>{last=[e.clientX,e.clientY];moved=0};
 addEventListener('pointerup',()=>last=null);addEventListener('pointercancel',()=>last=null);
 addEventListener('pointermove',e=>{if(!last||$('levels').hidden)return;const dx=e.clientX-last[0],dy=e.clientY-last[1];moved+=Math.abs(dx)+Math.abs(dy);last=[e.clientX,e.clientY];px=Math.max(-150,Math.min(150,px+dx));py=Math.max(-120,Math.min(120,py+dy));draw()});
 addEventListener('resize',draw);
-$('start').onclick=()=>{done=0;px=py=0;moved=0;$('levels').hidden=false;draw()};
+$('start').onclick=()=>{px=py=0;moved=0;$('levels').hidden=false;draw()};
 $('home').onclick=()=>$('levels').hidden=true;
 function back(){$('play').hidden=true;$('levels').hidden=false;moved=0;draw()}
 $('toLevels').onclick=back;
-$('win').onclick=()=>{$('time').textContent=((performance.now()-t0)/1000).toFixed(1).replace('.',',')+' s';done=Math.max(done,cur);$('done').hidden=false};
+/* Speichern, Sterne und Coins */
+const FAST=[12,13,14,18,16,20,24,22,28,30],OK=[20,22,24,30,28,34,40,38,48,52],PAY=[0,3,6,10],PRICE=[0,80,150,250];
+let coins=0,stars={},owned=[true,false,false,false],counting;
+function save(){try{localStorage.setItem('game-save',JSON.stringify({coins,stars,owned,done,chap}))}catch(e){}}
+function showCoins(){for(const id of['wallet','shopwallet'])$(id).querySelector('b').textContent=coins}
+function reward(sec){clearInterval(counting);const real=chap===0||(chap===1&&cur<=3),key=chap?'2-'+cur:cur,fast=chap?[18,26,24][cur-1]:FAST[cur-1],mid=chap?[30,44,40][cur-1]:OK[cur-1];$('stars').hidden=$('goal').hidden=!real;$('gain').textContent='0';if(!real)return;
+const n=sec<=fast?3:sec<=mid?2:1,best=stars[key]||0,gain=Math.max(0,PAY[n]-PAY[best]); /* nur der Rest bis 3 Sterne */
+stars[key]=Math.max(best,n);coins+=gain;showCoins();
+[...$('stars').children].forEach((x,i)=>{x.className='';void x.offsetWidth;x.className=i<n?'on':''});
+$('goal').textContent=n===3?'Sehr gut!':'★★★ unter '+fast+' s';
+let c=0;counting=setInterval(()=>{if(c>=gain)return clearInterval(counting);$('gain').textContent='+'+(++c);synth([['triangle',1320,1980,0,.07,.18]])},90)}
+$('win').onclick=()=>{const sec=Math.round((performance.now()-t0)/100)/10;$('time').textContent=sec.toFixed(1).replace('.',',')+' s';done[chap]=Math.max(done[chap],cur);reward(sec);save();$('done').hidden=false};
 $('ok').onclick=()=>{$('done').hidden=true;back()};
 let vol=70,ac;
 let fov=72,sens=100;
@@ -116,6 +158,15 @@ const glow=e=>{const r=held.getBoundingClientRect();held.style.setProperty('--x'
 addEventListener('pointerdown',e=>{held=e.target.closest('button');if(held&&!held.classList.contains('locked')){held.classList.add('press');glow(e)}else held=null});
 addEventListener('pointermove',e=>{if(held)glow(e)});
 ['pointerup','pointercancel'].forEach(n=>addEventListener(n,()=>{if(held)held.classList.remove('press');held=null}));
+$('upgrades').onclick=()=>$('shop').hidden=false;
+$('shopclose').onclick=()=>$('shop').hidden=true;
+/* Chapter: nur andere Farben */
+const HUES=[0,-80,100,-140],chapBtns=document.querySelectorAll('.chap button');
+function showChap(){chapBtns.forEach((b,i)=>{b.textContent=i===chap?'✓ Aktiv':owned[i]?'Auswählen':PRICE[i]+' 🪙';b.disabled=i===chap});
+$('chapname').textContent='Chapter '+(chap+1);document.documentElement.style.filter=HUES[chap]?'hue-rotate('+HUES[chap]+'deg)':''}
+chapBtns.forEach((b,i)=>b.onclick=()=>{if(!owned[i]){if(coins<PRICE[i]){b.textContent='Zu wenig 🪙';setTimeout(showChap,1200);return}coins-=PRICE[i];owned[i]=true}chap=i;showChap();showCoins();save()});
+try{const v=JSON.parse(localStorage.getItem('game-save'));if(v){coins=v.coins||0;stars=v.stars||{};owned=v.owned||owned;done=v.done||done;chap=v.chap||0}}catch(e){}
+showChap();showCoins();
 $('settings').onclick=()=>$('opts').hidden=false;
 $('close').onclick=()=>$('opts').hidden=true;
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.classList.contains('locked'))b.classList.contains('bubble')?levelSound():beep()});
@@ -157,6 +208,29 @@ const LEVELS=[
 {L:25,g:[[9,14],[-11,-6]],s:[[0,19,10,1.2],[0,3,10,1.2],[0,-1,10,1.2],[0,-17,10,1.2],[3,-21,4,2]],b:[[-3,6],[3,-3]],w:3,v:4.2},
 {L:27,g:[[15,18.5],[3,7],[-10,-6],[-20,-17]],s:[[0,11,10,1.2],[0,-2,10,1.2],[-3,23,4,1.5],[3,-14,4,1.5]],b:[[3,22],[-3,-14]],w:3.5,v:3.6},
 {L:30,g:[[18,22],[6,10],[-7,-2],[-20,-15]],s:[[0,14,10,1.2],[0,2,10,1.2],[0,-11,10,1.2],[0,-25,10,1.2],[3,26,4,1.5]],b:[[-3,26],[3,-23]],w:3.5,v:3.7}];
+/* Chapter 2: Rechtskurven und Laser. f = Boden [x0,x1,z0,z1], nav = Gänge für den Bot, c = Ecken,
+g = Abgründe [x0,x1,z0,z1,Laufachse], l = Laser [Laufachse,Stelle,Mitte quer,Startphase], door = [x,z,Achse] */
+const CH2=[
+{f:[[-5,5,-20,20],[5,35,-20,-10]],nav:[[-5,5,-20,20],[-5,35,-20,-10]],c:[[0,-15]],g:[[17,20,-20,-10,'x']],s:[],b:[],
+l:[['z',4,0,1.6],['x',29,-15,4.7]],door:[35,-15,'x'],start:18,w:5,v:3.3},
+{f:[[-5,5,-25,20],[5,30,-25,-15],[20,30,-15,25]],nav:[[-5,5,-25,20],[-5,30,-25,-15],[20,30,-25,25]],c:[[0,-20],[25,-20]],
+g:[[-5,5,-4,-1,'z'],[20,30,3,6.5,'z']],s:[[18,-20,1.2,10]],b:[],
+l:[['z',9,0,1.6],['x',12,-20,4.7],['z',-8,25,3],['z',17,25,.2]],door:[25,25,'z'],start:18,w:5,v:3.5},
+{f:[[-5,5,-20,15],[5,45,-20,-10]],nav:[[-5,5,-20,15],[-5,45,-20,-10]],c:[[0,-15]],g:[[-5,5,-2,2,'z']],s:[],b:[],
+l:[['z',-9,0,1.6,'v'],['x',12,-15,4.2,'v']],door:[45,-15,'x'],start:13,w:5,v:3.1,st:{x0:18,n:6,len:3,rise:.35,rows:5}}];
+/* Treppe: Höhe am Ort, und ob die Stachelreihe i gerade oben ist (Welle läuft mit Lauftempo hoch) */
+const heightAt=x=>D.st&&x>=D.st.x0?Math.min(D.st.n,Math.floor((x-D.st.x0)/D.st.len)+1)*D.st.rise:0;
+const rowUp=(i,t)=>(((t-i*.48)%2.4)+2.4)%2.4<1.2;
+let rows=[];
+function moveRows(){if(!D.st){return false}const {x0,len}=D.st;return rows.some((o,i)=>{const up=rowUp(i,age);o.position.y=heightAt(x0+i*len+1)+(up?0:-.62);
+return up&&hop<.45&&Math.abs(pos.x-(x0+i*len+len/2))<.9})}
+const within=(r,x,z)=>x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3];
+const floorAt=(x,z)=>D.f.some(r=>within(r,x,z));
+const inside=(v,m)=>[[-m,-m],[m,-m],[-m,m],[m,m]].every(([a,b])=>floorAt(v.x+a,v.z+b));
+const gapAt=(v,m=0)=>D.g.findIndex(([a,b,c,d,ax])=>ax==='x'?v.x>a-m&&v.x<b+m&&v.z>=c&&v.z<=d:v.z>c-m&&v.z<d+m&&v.x>=a&&v.x<=b);
+let lasers=[],navAt=0;
+/* Portale halten nur bis RANGE Meter vor und hinter einem Abgrund, und ein Paar gehört immer zum selben Abgrund */
+const RANGE=3.5,zone=z=>D.g.findIndex(([a,b])=>z>=a-RANGE&&z<=b+RANGE);
 const inGap=(z,m=0)=>D.g.some(([a,b])=>z>a-m&&z<b+m);
 const onSpike=(v,m=0)=>D.s.some(([x,z,w,d])=>Math.abs(v.x-x)<w/2+m&&Math.abs(v.z-z)<d/2+m);
 function say(t,hold){if(!hold&&performance.now()<msgLock)return;hint.textContent=t;msgLock=hold?performance.now()+2500:0}
@@ -171,10 +245,35 @@ let lookId=null,lx,ly;const el=R.domElement;
 el.onpointerdown=e=>{if(lookId!==null)return;lookId=e.pointerId;lx=e.clientX;ly=e.clientY;el.setPointerCapture(lookId)};
 el.onpointermove=e=>{if(e.pointerId!==lookId)return;yaw-=(e.clientX-lx)*.006*sens/100;pitch=Math.max(-1.2,Math.min(1,pitch-(e.clientY-ly)*.005*sens/100));lx=e.clientX;ly=e.clientY};
 el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{if(e.pointerId===lookId)lookId=null}}
+function load2(){
+const grid=new THREE.LineBasicMaterial({color:0x8a3fd0}),red=new THREE.MeshBasicMaterial({color:0xff5f5f});
+for(const [x0,x1,z0,z1] of D.f){const alongX=x1-x0>z1-z0,hole=D.g.filter(g=>g[4]===(alongX?'x':'z')&&within([x0,x1,z0,z1],(g[0]+g[1])/2,(g[2]+g[3])/2)).map(g=>alongX?[g[0],g[1]]:[g[2],g[3]]).sort((a,b)=>a[0]-b[0]);
+const end=alongX?x1:z1;let from=alongX?x0:z0;for(const [a,b] of hole.concat([[end,end]])){const len=a-from,mid=from+len/2;
+if(alongX)slab(len,1,z1-z0,mid,-.5,(z0+z1)/2,0x3a0b63);else slab(x1-x0,1,len,(x0+x1)/2,-.5,mid,0x3a0b63);from=b}}
+for(const [x0,x1,z0,z1] of D.f)for(let x=x0;x<x1;x+=5)for(let z=z0;z<z1;z+=5){const cx=x+2.5,cz=z+2.5;
+for(const [dx,dz] of [[-1,0],[1,0],[0,-1],[0,1]])if(!floorAt(cx+dx*5,cz+dz*5)){const h=D.st&&cx>15?7:4;slab(dx?.4:5,h,dx?5:.4,cx+dx*2.7,h/2,cz+dz*2.7,dx?0x2c0a49:0x3a0f5e)}}
+for(const [a,b,c,d,ax] of D.g){add(new THREE.PlaneGeometry(b-a,d-c),new THREE.MeshBasicMaterial({color:0x050008}),(a+b)/2,-4,(c+d)/2).rotation.x=-Math.PI/2;
+for(const e of[0,1])if(ax==='x')add(new THREE.BoxGeometry(.14,.08,d-c),red,e?b+.05:a-.05,.02,(c+d)/2);else add(new THREE.BoxGeometry(b-a,.08,.14),red,(a+b)/2,.02,e?d+.05:c-.05)}
+const spikeG=new THREE.ConeGeometry(.2,.45,6),spikeM=mat(0xff4f6d,0x550011);
+for(const [x,z,w,d] of D.s){add(new THREE.BoxGeometry(w,.04,d),new THREE.MeshBasicMaterial({color:0x5a0a22}),x,.02,z);
+for(let i=.3;i<w;i+=.6)for(let j=.3;j<d;j+=.55)add(spikeG,spikeM,x-w/2+i,.25,z-d/2+j)}
+rows=[];if(D.st){const tallG=new THREE.ConeGeometry(.2,.62,6),{x0,n,len,rise}=D.st,end=Math.max(...D.f.map(r=>r[1])),edge=new THREE.MeshBasicMaterial({color:0xc86bff});
+for(let i=0;i<n;i++){const a=x0+i*len,w=i===n-1?end-a:len,h=(i+1)*rise;add(new THREE.BoxGeometry(w,h,10),mat(0x4a1680),a+w/2,h/2,-15);add(new THREE.BoxGeometry(.08,.06,10),edge,a,h,-15)}
+for(let i=0;i<D.st.rows;i++){const g=new THREE.Group();g.position.set(x0+i*len+len/2,0,-15);for(let x=-.6;x<=.6;x+=.6)for(let z=-4.7;z<=4.8;z+=.55)add(tallG,spikeM,x,.31,z,g);scene.add(g);rows.push(g);
+add(new THREE.BoxGeometry(1.8,.03,10),new THREE.MeshBasicMaterial({color:0x5a0a22}),x0+i*len+len/2,(i+1)*rise+.02,-15)}}
+const beam=new THREE.MeshBasicMaterial({color:0xff1f3d});
+lasers=D.l.map(([ax,at,side,ph,v])=>{if(v){const g=new THREE.Group();g.position.set(ax==='z'?side:at,0,ax==='z'?at:side);
+for(const y of[.25,.75,1.25,1.75,2.25])add(new THREE.BoxGeometry(ax==='z'?6:.1,.08,ax==='z'?.1:6),beam,0,y,0,g);
+for(const e of[-3,3])add(new THREE.BoxGeometry(.14,2.5,.14),mat(0x8d5ac4),ax==='z'?e:0,1.25,ax==='z'?0:e,g);scene.add(g);return{o:g,ax,at,side,ph,v}}
+const o=add(new THREE.BoxGeometry(ax==='z'?10:.1,.1,ax==='z'?.1:10),beam,ax==='z'?side:at,1,ax==='z'?at:side);
+for(const e of[-4.9,4.9])add(new THREE.BoxGeometry(.2,3,.2),mat(0x8d5ac4),ax==='z'?side+e:at,1.5,ax==='z'?at:side+e);return{o,ax,at,side,ph}});
+const [x,z,ax]=D.door;add(new THREE.BoxGeometry(ax==='x'?.15:1.8,2.4,ax==='x'?1.8:.15),new THREE.MeshBasicMaterial({color:0x5dffc4}),x-(ax==='x'?.05:0),1.2+heightAt(x),z-(ax==='z'?.05:0));
+bot=makeBot()}
 function load(n){
-D=LEVELS[n-1];const L=D.L;portals=[];surfaces=[];
+D=(chap===1?CH2:LEVELS)[n-1];const L=D.L;portals=[];surfaces=[];lasers=[];
 scene=new THREE.Scene();scene.background=new THREE.Color(0x17022a);
 scene.add(new THREE.HemisphereLight(0xffffff,0x3a0b63,.85));const l=new THREE.DirectionalLight(0xffb0d8,.6);l.position.set(4,9,6);scene.add(l);
+if(D.f)return load2();
 slab(.4,4,2*L,-5.2,2,0,0x2c0a49);slab(.4,4,2*L,5.2,2,0,0x2c0a49);slab(10.8,4,.4,0,2,-L-.2,0x4a1680);slab(10.8,4,.4,0,2,L+.2,0x2c0a49);
 const grid=new THREE.LineBasicMaterial({color:0x8a3fd0}),red=new THREE.MeshBasicMaterial({color:0xff5f5f});
 let from=-L;for(const [a,b] of [...D.g].sort((p,q)=>p[0]-q[0]).concat([[L,L]])){const len=a-from;
@@ -200,10 +299,11 @@ bot.rotation.y=Math.atan2(dx,dz);bot.position.y=1.3+Math.sin(age*4)*.12;
 if(age<D.w)return false;const k=Math.min(d,D.v*dt)/(d||1);bot.position.x+=dx*k;bot.position.z+=dz*k;return d<.95}
 function fit(){const w=field.clientWidth,h=field.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=fov;cam.updateProjectionMatrix()}
 function wipe(){portals.forEach(p=>scene.remove(p.mesh));portals=[];cool=false}
-function reset(msg){wipe();release();pos=new THREE.Vector3(0,0,D.L-1.5);yaw=0;pitch=-.15;hop=vy=0;steps=bob=0;age=0;bot.position.set(0,1.3,D.L-.3);bot.rotation.y=Math.PI;falling=0;over=false;t0=performance.now();
-say(msg||(cur===1?'Links laufen, rechts wischen zum Umschauen. Schieß ein Portal vor und hinter den Abgrund.':'Level '+cur+(cur===2?': Spring über die Stacheln.':'')),true)}
+function reset(msg){wipe();release();navAt=0;pos=new THREE.Vector3(0,0,D.f?D.start:D.L-1.5);yaw=0;pitch=-.15;hop=vy=0;steps=bob=0;age=0;bot.position.set(0,1.3,D.f?D.start+1.4:D.L-.3);bot.rotation.y=Math.PI;falling=0;over=false;if(!msg)t0=performance.now(); /* nach Tod läuft die Zeit weiter */
+say(msg||(cur===1&&!chap?'Links laufen, rechts wischen zum Umschauen. Schieß ein Portal vor und hinter den Abgrund.':'Level '+cur),true)}
 function place(hit){
 if(portals.length>=2)return say('Nur 2 Portale pro Raum. Erst „Löschen“.',true);
+if(D.f)return place2(hit);
 const n=hit.face.normal.clone().transformDirection(hit.object.matrixWorld),p=hit.point.clone(),floor=n.y>.9;
 if(floor){p.x=Math.max(-4.3,Math.min(4.3,p.x));p.z=Math.max(-D.L+.7,Math.min(D.L-.7,p.z));
 for(const [a,b] of D.g)if(p.z>a-.75&&p.z<b+.75)p.z=p.z>(a+b)/2?b+.75:a-.75;p.y=.03}
@@ -214,37 +314,71 @@ p.addScaledVector(n,.04)}
 const stand=new THREE.Vector3(p.x,0,p.z);if(!floor)stand.addScaledVector(n,.45);
 const exit=floor?stand.clone():new THREE.Vector3(p.x,0,p.z).addScaledVector(n,1.1);
 if(blocked(exit)||inGap(exit.z,.2)||onSpike(exit,.2)||onSpike(stand,.2)||portals.some(o=>o.stand.distanceTo(stand)<1.4))return say('Da ist kein Platz für ein Portal.',true);
+const at=zone(stand.z);
+if(at<0)return say('Zu weit weg. Portale halten nur direkt am Abgrund.',true);
+if(portals.length&&zone(portals[0].stand.z)!==at)return say('Beide Portale müssen zum selben Abgrund.',true);
+mkPortal(p,n,stand,exit,floor)}
+function zone2(v){return D.g.findIndex(([a,b,c,d,ax])=>ax==='x'?v.x>=a-RANGE&&v.x<=b+RANGE&&v.z>=c&&v.z<=d:v.z>=c-RANGE&&v.z<=d+RANGE&&v.x>=a&&v.x<=b)}
+function place2(hit){
+const n=hit.face.normal.clone().transformDirection(hit.object.matrixWorld),p=hit.point.clone(),floor=n.y>.9;
+if(floor){const i=gapAt(p,.75);if(i>=0){const [a,b,c,d,ax]=D.g[i];if(ax==='x')p.x=p.x>(a+b)/2?b+.75:a-.75;else p.z=p.z>(c+d)/2?d+.75:c-.75}
+for(const k of['x','z']){const q=p.clone();q[k]+=.7;if(!floorAt(q.x,q.z))p[k]-=.7;q[k]-=1.4;if(!floorAt(q.x,q.z))p[k]+=.7}p.y=.03}
+else{if(Math.abs(n.y)>.1||gapAt(p,.8)>=0)return say('Hier hält kein Portal. Nimm Boden oder Wand.',true);p.y=.9;p.addScaledVector(n,.04)}
+const stand=new THREE.Vector3(p.x,0,p.z);if(!floor)stand.addScaledVector(n,.45);
+const exit=floor?stand.clone():new THREE.Vector3(p.x,0,p.z).addScaledVector(n,1.1);
+if(!inside(exit,.35)||gapAt(exit,.2)>=0||onSpike(exit,.2)||onSpike(stand,.2)||portals.some(o=>o.stand.distanceTo(stand)<1.4))return say('Da ist kein Platz für ein Portal.',true);
+const at=zone2(stand);
+if(at<0)return say('Zu weit weg. Portale halten nur direkt am Abgrund.',true);
+if(portals.length&&zone2(portals[0].stand)!==at)return say('Beide Portale müssen zum selben Abgrund.',true);
+mkPortal(p,n,stand,exit,floor)}
+function mkPortal(p,n,stand,exit,floor){
 const color=portals.length?0xb98bff:0xff5fa2,g=new THREE.Group();
 add(new THREE.TorusGeometry(.75,.1,10,32),new THREE.MeshBasicMaterial({color}),0,0,0,g);
 add(new THREE.CircleGeometry(.7,32),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.45,side:THREE.DoubleSide}),0,0,0,g);
 g.position.copy(p);g.lookAt(p.clone().add(n));scene.add(g);portals.push({mesh:g,stand,exit,normal:floor?null:n});portalSound();if(stand.distanceTo(pos)<1)cool=true;
-if(portals.length===1)say('Gut! Jetzt das zweite Portal auf die andere Seite.',true);
+if(cur>1||chap){}else if(portals.length===1)say('Gut! Jetzt das zweite Portal auf die andere Seite.',true);
 else say('Lauf in das pinke Portal.',true)}
 function shoot(){if(over||falling)return;ray.setFromCamera(new THREE.Vector2(0,0),cam);
 const hit=ray.intersectObjects(surfaces,false)[0];if(hit){place(hit)}else say('Im Abgrund hält kein Portal.',true)}
 function blocked(v){return D.b.some(([x,z])=>Math.abs(v.x-x)<1.15&&Math.abs(v.z-z)<1.15)}
+function move2(next){
+if(inside(next,.4))pos.copy(next);else if(inside(new THREE.Vector3(next.x,0,pos.z),.4))pos.x=next.x;else if(inside(new THREE.Vector3(pos.x,0,next.z),.4))pos.z=next.z}
+/* Bot läuft um die Ecken statt durch die Wand */
+function chase2(dt){age+=dt;const b=bot.position,me=D.nav.map((r,i)=>within(r,pos.x,pos.z)?i:-1).filter(i=>i>=0);
+let tx=pos.x,tz=pos.z;
+if(!me.some(i=>within(D.nav[i],b.x,b.z))){const up=me.length&&me[0]>navAt,c=D.c[up?navAt:navAt-1];if(c){tx=c[0];tz=c[1];if(Math.hypot(tx-b.x,tz-b.z)<.6)navAt+=up?1:-1}}
+else navAt=me.filter(i=>within(D.nav[i],b.x,b.z))[0];
+const dx=tx-b.x,dz=tz-b.z,d=Math.hypot(dx,dz);bot.rotation.y=Math.atan2(dx,dz);b.y=1.3+Math.sin(age*4)*.12+heightAt(b.x);
+if(age<D.w)return false;const k=Math.min(d,D.v*dt)/(d||1);b.x+=dx*k;b.z+=dz*k;return Math.hypot(pos.x-b.x,pos.z-b.z)<.95}
+/* Laser fahren auf und ab: oben drunter durch, ganz unten drüber springen */
+function moveLasers(){return lasers.some(l=>{if(l.v){const k=l.ax==='z'?'x':'z',c=l.side+2*Math.sin(age*1.6+l.ph);l.o.position[k]=c;return Math.abs(pos[l.ax]-l.at)<.3&&Math.abs(pos[k]-c)<3.15}
+const y=1.35+1.45*Math.sin(age*2+l.ph);l.o.position.y=y;
+return Math.abs(pos[l.ax]-l.at)<.3&&Math.abs(pos[l.ax==='z'?'x':'z']-l.side)<5&&y>hop+.03&&y<hop+1.75})}
 function step(dt){
 if(falling){falling+=dt;cam.position.y-=dt*7;if(falling>.8)reset('Abgestürzt! Setz ein Portal auf jede Seite.');return}
 let mx=stick.x+(keys.d?1:0)-(keys.a?1:0),my=stick.y+(keys.s?1:0)-(keys.w?1:0);const m=Math.hypot(mx,my);
 if(m>.12){const k=6.2*dt/Math.max(1,m),next=pos.clone();
 next.x+=(mx*Math.cos(yaw)+my*Math.sin(yaw))*k;next.z+=(my*Math.cos(yaw)-mx*Math.sin(yaw))*k;
-next.x=Math.max(-4.6,Math.min(4.6,next.x));next.z=Math.max(-D.L+.4,Math.min(D.L-.4,next.z));
-if(!blocked(next))pos.copy(next);else if(!blocked(new THREE.Vector3(next.x,0,pos.z)))pos.x=next.x;else if(!blocked(new THREE.Vector3(pos.x,0,next.z)))pos.z=next.z}
+if(D.f)move2(next);else{next.x=Math.max(-4.6,Math.min(4.6,next.x));next.z=Math.max(-D.L+.4,Math.min(D.L-.4,next.z));
+if(!blocked(next))pos.copy(next);else if(!blocked(new THREE.Vector3(next.x,0,pos.z)))pos.x=next.x;else if(!blocked(new THREE.Vector3(pos.x,0,next.z)))pos.z=next.z}}
 if(vy||hop>0){hop+=vy*dt;vy-=18*dt;if(hop<=0){hop=0;vy=0}}
 bob+=((m>.12&&!hop?1:0)-bob)*Math.min(1,dt*10);if(m>.12&&!hop)steps+=dt*10*Math.min(1,m);
-cam.position.set(pos.x,1.6+hop+Math.abs(Math.sin(steps))*.11*bob,pos.z);
-if(!hop&&inGap(pos.z)){falling=.001;return}
+cam.position.set(pos.x,1.6+heightAt(pos.x)+hop+Math.abs(Math.sin(steps))*.11*bob,pos.z);
+if(!hop&&(D.f?gapAt(pos)>=0:inGap(pos.z))){falling=.001;return}
 if(hop<.12&&onSpike(pos)){reset('Stacheln! Spring drüber oder geh außen rum.');levelSound();return}
 if(portals.length===2){const i=portals.findIndex(p=>p.stand.distanceTo(pos)<.7);
-if(i>=0&&!cool){const o=portals[1-i];pos.copy(o.exit);if(o.normal)yaw=Math.atan2(-o.normal.x,-o.normal.z);cam.position.set(pos.x,1.6+hop,pos.z);cool=true;wipe();say('Durch! Jetzt zur grünen Tür.',true)}
+if(i>=0&&!cool){const o=portals[1-i];pos.copy(o.exit);if(o.normal)yaw=Math.atan2(-o.normal.x,-o.normal.z);cam.position.set(pos.x,1.6+hop,pos.z);cool=true;wipe();if(cur===1&&!chap)say('Durch! Jetzt zur grünen Tür.',true)}
 else if(cool&&portals.every(p=>p.stand.distanceTo(pos)>1))cool=false}
-if(chase(dt)){reset('Erwischt! Lauf schneller.');levelSound();return}
-if(pos.z<-D.L+.8&&Math.abs(pos.x)<1.1){over=true;$('win').click()}}
+if(D.f?chase2(dt):chase(dt)){reset('Erwischt! Lauf schneller.');levelSound();return}
+if(moveRows()){reset('Stacheln! Warte, bis sie unten sind.');levelSound();return}
+if(moveLasers()){reset('Laser! Lauf drunter durch oder spring drüber.');levelSound();return}
+const goal=D.f?Math.abs(pos.x-D.door[0])<(D.door[2]==='x'?.8:1.1)&&Math.abs(pos.z-D.door[1])<(D.door[2]==='z'?.8:1.1):pos.z<-D.L+.8&&Math.abs(pos.x)<1.1;
+if(goal){over=true;$('win').click()}}
 let last;
 function loop(n){
 if(play.hidden||!play.classList.contains('l1'))return;
 const dt=Math.min(.05,(n-(last??n))/1000);last=n;
-if(!over){step(dt);cam.rotation.set(pitch,yaw,Math.sin(steps)*.012*bob);say('Level '+cur+' · ⏱ '+((performance.now()-t0)/1000).toFixed(1).replace('.',',')+' s'+(age<D.w?' · Bot startet in '+Math.ceil(D.w-age):' · Bot '+Math.round(Math.hypot(pos.x-bot.position.x,pos.z-bot.position.z))+' m')+(portals.length===2?' · lauf ins pinke Portal':portals.length?' · noch 1 Portal':' · 2 Portale setzen'))}
+if(!over){step(dt);cam.rotation.set(pitch,yaw,Math.sin(steps)*.012*bob);say('Level '+cur+' · ⏱ '+((performance.now()-t0)/1000).toFixed(1).replace('.',',')+' s'+(age<D.w?' · Bot startet in '+Math.ceil(D.w-age):' · Bot '+Math.round(Math.hypot(pos.x-bot.position.x,pos.z-bot.position.z))+' m')+(cur>1||chap?'':portals.length===2?' · lauf ins pinke Portal':portals.length?' · noch 1 Portal':' · 2 Portale setzen'))}
 R.render(scene,cam);requestAnimationFrame(loop)}
 const pad=$('stick'),knob=$('knob');let padId=null;
 function release(){padId=null;stick.x=stick.y=0;keys={};knob.style.transform=''}
@@ -263,6 +397,7 @@ addEventListener('keyup',e=>{delete keys[e.key]});
 $('wipe').onclick=()=>{wipe();say('Portale entfernt.',true)};
 $('bubbles').addEventListener('click',()=>{
 if(play.hidden)return;
+if(chap&&!(chap===1&&cur<=CH2.length)){play.classList.remove('l1');field.textContent='Hier kommt das Game hin';return}
 if(!window.THREE){play.classList.remove('l1');field.textContent='3D konnte nicht laden. Prüf deine Internetverbindung.';return}
 if(!R)build();load(cur);play.classList.add('l1');field.replaceChildren(R.domElement,hint);fit();applyHud();reset();last=undefined;requestAnimationFrame(loop)});
 addEventListener('resize',()=>{if(R&&!play.hidden)fit()});
